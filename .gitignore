@@ -7,3 +7,5 @@ data/processed/*.parquet
 .DS_Store
 *.npy
 *.npz
+data/raw/
+data/processed/
