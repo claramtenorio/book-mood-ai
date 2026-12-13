@@ -9,3 +9,4 @@ data/processed/*.parquet
 *.npz
 data/raw/
 data/processed/
+*.joblib
