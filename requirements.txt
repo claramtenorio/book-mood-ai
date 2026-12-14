@@ -7,3 +7,6 @@ requests
 sentence-transformers
 scikit-learn
 plotly
+google-genai
+python-dotenv
+pytest

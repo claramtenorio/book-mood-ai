@@ -10,3 +10,4 @@ data/processed/*.parquet
 data/raw/
 data/processed/
 *.joblib
+.venv*/

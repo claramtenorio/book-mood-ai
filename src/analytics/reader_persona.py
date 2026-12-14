@@ -156,7 +156,21 @@ class ReaderArchetypeModel:
 
         # Persist model & summary artifacts
         ARCHETYPE_MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump(self, ARCHETYPE_MODEL_PATH)
+        joblib.dump(
+            {
+                "n_clusters": self.n_clusters,
+                "n_components": self.n_components,
+                "random_state": self.random_state,
+                "svd": self.svd,
+                "kmeans": self.kmeans,
+                "centroids_norm": self.centroids_norm,
+                "cluster_profiles": self.cluster_profiles,
+                "silhouette": self.silhouette,
+                "archetype_names": self.archetype_names,
+                "user_labels_": self.user_labels_,
+            },
+            ARCHETYPE_MODEL_PATH,
+        )
         self.cluster_profiles.to_parquet(ARCHETYPE_SUMMARY_PATH, index=False, engine="pyarrow")
         pd.DataFrame({"user_id": np.arange(1, len(labels) + 1), "cluster_id": labels}).to_parquet(
             USER_CLUSTERS_PATH, index=False, engine="pyarrow"
@@ -244,7 +258,25 @@ class ReaderArchetypeModel:
         """Load cached archetype model or train it if missing."""
         if not force_refit and ARCHETYPE_MODEL_PATH.exists():
             logger.info("Loading cached ReaderArchetypeModel from %s...", ARCHETYPE_MODEL_PATH)
-            return joblib.load(ARCHETYPE_MODEL_PATH)
+            try:
+                loaded = joblib.load(ARCHETYPE_MODEL_PATH)
+                if isinstance(loaded, dict):
+                    model = cls(
+                        n_clusters=loaded["n_clusters"],
+                        n_components=loaded["n_components"],
+                        random_state=loaded["random_state"],
+                    )
+                    model.svd = loaded["svd"]
+                    model.kmeans = loaded["kmeans"]
+                    model.centroids_norm = loaded["centroids_norm"]
+                    model.cluster_profiles = loaded["cluster_profiles"]
+                    model.silhouette = loaded["silhouette"]
+                    model.archetype_names = loaded["archetype_names"]
+                    model.user_labels_ = loaded["user_labels_"]
+                    return model
+                return loaded
+            except Exception as exc:
+                logger.warning("Incompatible cached archetype file (%s); refitting cleanly...", exc)
         return cls(n_clusters=n_clusters).fit()
 
     def classify_reader(
